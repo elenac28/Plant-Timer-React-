@@ -30,6 +30,7 @@ const TimerApp: React.FC = () => {
   const [hasPlayedGrowth, setHasPlayedGrowth] = useState(false);
   const growthIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+
   // Small Plant
   const [plantFrame, setPlantFrame] = useState(0);
   const plantIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -77,32 +78,51 @@ const TimerApp: React.FC = () => {
   }, []);
 
   // --- Seedling Growth Animation at 25% ---
+  // Seedling Growth: trigger when we hit 25–50%
   useEffect(() => {
     if (
-      percentElapsed >= 0.25 &&
-      percentElapsed < 0.5 &&
-      !showGrowth &&
-      !hasPlayedGrowth
+        percentElapsed >= 0.25 &&
+        percentElapsed < 0.5 &&
+        !hasPlayedGrowth
     ) {
       setShowGrowth(true);
       setGrowthFrame(0);
       setHasPlayedGrowth(true);
-      growthIntervalRef.current = setInterval(() => {
-        setGrowthFrame(f => {
-          if (f < 5) return f + 1;
-          clearInterval(growthIntervalRef.current!);
-          setTimeout(() => setShowGrowth(false), 500);
-          return 5;
-        });
-      }, 500);
     }
+
+    // Optional: reset if timer is reset or rewound
     if (percentElapsed < 0.25 && hasPlayedGrowth) {
       setHasPlayedGrowth(false);
     }
+  }, [percentElapsed, hasPlayedGrowth]);
+
+  // Seedling Growth: animate frames while showGrowth is true
+  useEffect(() => {
+    if (!showGrowth) return;
+
+    growthIntervalRef.current = setInterval(() => {
+      setGrowthFrame(f => {
+        if (f < 5) {
+          return f + 1;
+        } else {
+          // Stop at last frame, then hide growth after a short delay
+          clearInterval(growthIntervalRef.current!);
+          setTimeout(() => {
+            setShowGrowth(false);
+          }, 500);
+          return 5;
+        }
+      });
+    }, 500);
+
     return () => {
-      if (growthIntervalRef.current) clearInterval(growthIntervalRef.current);
+      if (growthIntervalRef.current) {
+        clearInterval(growthIntervalRef.current);
+      }
     };
-  }, [percentElapsed, showGrowth, hasPlayedGrowth]);
+  }, [showGrowth]);
+
+
 
   // --- Small Plant Idle Animation ---
   useEffect(() => {
